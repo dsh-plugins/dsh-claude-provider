@@ -89,7 +89,7 @@ function ClaudeCacheSettings({ form }: { form: ConfigForm<CacheSettings> }): Rea
       }}
     >
       <h3 className={styles['rowName']}>Claude 提示缓存</h3>
-      <p>分段时长适用于缓存时长设为一小时的 Claude 提供方，由 dsh-loader 应用。<br />一小时缓存需排在五分钟缓存之前，写入按基础输入价的 2 倍计费。</p>
+      <p>分段时长适用于缓存时长设为一小时的 Claude 提供方，由 claude-provider 插件自动应用。<br />一小时缓存需排在五分钟缓存之前，写入按基础输入价的 2 倍计费。</p>
       <label className={styles['fieldLabel']}>
         <input type="checkbox" checked={options.mixedEnabled} disabled={busy || !writable}
           onChange={event => { edit({ ...options, mixedEnabled: event.currentTarget.checked }) }}

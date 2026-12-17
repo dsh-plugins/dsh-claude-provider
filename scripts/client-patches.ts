@@ -245,8 +245,8 @@ import { CLAUDE_PROVIDER_TYPE } from './claude-types.ts'`,
   {
     file: 'client/ModelsSection.tsx',
     label: 'Claude marker namespace import',
-    before: "import { deriveKeyRef, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'",
-    after: "import { CLAUDE_MARKER_NS, deriveKeyRef, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'",
+    before: "import { deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'",
+    after: "import { CLAUDE_MARKER_NS, deriveKeyRef, PI_AI_ADAPTER_NS, PI_AI_PROFILE_PATH, protocolChoices, providerUsable, reasoningLevelChoices } from './store.ts'",
   },
   {
     file: 'client/ModelsSection.tsx',
@@ -325,12 +325,12 @@ import { CLAUDE_PROVIDER_TYPE } from './claude-types.ts'`,
     before: `                ? renderProviderEditor({
                   target,
                   row,
-                  namespace,`,
+                  // A provider row that the profile patch does not override runs with what its own layer`,
     after: `                ? renderProviderEditor({
                   target,
                   row,
                   thinkingPresets: isClaudeProvider(row, state.namespaces),
-                  namespace,`,
+                  // A provider row that the profile patch does not override runs with what its own layer`,
   },
   {
     file: 'client/ModelsSection.tsx',
@@ -356,37 +356,42 @@ function renderProviderEditor({ target, row, ...props }: ProviderEditorRenderPro
   {
     file: 'client/ModelsSection.tsx',
     label: 'Claude tab option',
-    before: `                        {
-                          value: 'custom',
-                          label: t('addCustom'),
-                          disabled: !customEnabled,
-                          ...customEnabled ? {} : { title: t('addCustomUnavailable') },
-                        },
-                      ]}`,
-    after: `                        {
-                          value: 'custom',
-                          label: t('addCustom'),
-                          disabled: !customEnabled,
-                          ...customEnabled ? {} : { title: t('addCustomUnavailable') },
-                        },
-                        {
-                          value: 'claude',
-                          label: t('claudeTab'),
-                          disabled: !claudeOffered,
-                          ...claudeOffered ? {} : { title: t('addCustomUnavailable') },
-                        },
-                      ]}`,
+    before: `                      {
+                        value: 'custom',
+                        label: t('addCustom'),
+                        disabled: !customEnabled,
+                        ...customEnabled ? {} : { title: t('addCustomUnavailable') },
+                      },
+                    ]}`,
+    after: `                      {
+                        value: 'custom',
+                        label: t('addCustom'),
+                        disabled: !customEnabled,
+                        ...customEnabled ? {} : { title: t('addCustomUnavailable') },
+                      },
+                      {
+                        value: 'claude',
+                        label: t('claudeTab'),
+                        disabled: !claudeOffered,
+                        ...claudeOffered ? {} : { title: t('addCustomUnavailable') },
+                      },
+                    ]}`,
   },
   {
     file: 'client/ModelsSection.tsx',
     label: 'Claude add card',
-    before: `                : null}
+    before: `                      onBusyChange={setCustomBusy}
+                    />
+                  </div>
+                )}
             </div>
-          )
-          : catalogOffered || customOffered`,
-    after: `                : null}
-              {mounted('claude') && claudeOffered
-                ? (
+          )}`,
+    after: `                      onBusyChange={setCustomBusy}
+                    />
+                  </div>
+                )}
+              {mounted('claude') && claudeOffered && piAi !== undefined
+                && (
                   <div
                     id={\`\${addId}-claude-panel\`}
                     {...bothOffered ? { role: 'tabpanel', 'aria-labelledby': \`\${addId}-claude\` } : {}}
@@ -402,18 +407,13 @@ function renderProviderEditor({ target, row, ...props }: ProviderEditorRenderPro
                       operations={operations}
                       t={t}
                       readOnly={!state.writable}
-                      onClose={(changed) => {
-                        closeAdd()
-                        if (changed) void controller.load()
-                      }}
+                      onClose={closeCustomAdd}
                       onBusyChange={setClaudeBusy}
                     />
                   </div>
-                )
-                : null}
+                )}
             </div>
-          )
-          : catalogOffered || customOffered`,
+          )}`,
   },
 
   // ---- CustomProviderCard: the dedicated Claude create form ----
@@ -492,8 +492,8 @@ import type { ClaudeCacheChoice } from './claude-cache-mode.tsx'`,
   {
     file: 'client/CustomProviderCard.tsx',
     label: 'Claude protocol locked in the create form',
-    before: "          aria-label={t('customApi')}\n          disabled={profileDisabled}",
-    after: "          aria-label={t('customApi')}\n          disabled={profileDisabled || isAdaptiveClaude}",
+    before: "            aria-label={t('customApi')}\n            disabled={profileDisabled}",
+    after: "            aria-label={t('customApi')}\n            disabled={profileDisabled || isAdaptiveClaude}",
   },
   {
     file: 'client/CustomProviderCard.tsx',
@@ -579,8 +579,8 @@ import { ClaudeCacheMode } from './claude-cache-mode.tsx'`,
   {
     file: 'client/ProviderEditor.tsx',
     label: 'Claude editor protocol lock',
-    before: "                    aria-label={t('customApi')}\n                    disabled={disabled}",
-    after: "                    aria-label={t('customApi')}\n                    disabled={disabled || props.thinkingPresets === true}",
+    before: "                        aria-label={t('customApi')}\n                        disabled={disabled}",
+    after: "                        aria-label={t('customApi')}\n                        disabled={disabled || props.thinkingPresets === true}",
   },
   {
     file: 'client/ProviderEditor.tsx',
@@ -591,53 +591,56 @@ import { ClaudeCacheMode } from './claude-cache-mode.tsx'`,
   {
     file: 'client/ProviderEditor.tsx',
     label: 'Claude editor model list',
-    before: '                  reasoningLevels={reasoning.levels}\n                  reasoningLevelsOnly={reasoning.levelsOnly}',
-    after: `                  reasoningLevels={reasoning.levels}
-                  reasoningLevelsOnly={reasoning.levelsOnly}
-                  thinkingPresets={props.thinkingPresets === true}
-                  adaptiveFallback={schema.getPath(draft, ['compat', 'forceAdaptiveThinking'])}`,
+    before: '                    reasoningLevels={reasoning.levels}\n                    reasoningLevelsOnly={reasoning.levelsOnly}',
+    after: `                    reasoningLevels={reasoning.levels}
+                    reasoningLevelsOnly={reasoning.levelsOnly}
+                    thinkingPresets={props.thinkingPresets === true}
+                    adaptiveFallback={schema.getPath(draft, ['compat', 'forceAdaptiveThinking'])}`,
   },
   {
     file: 'client/ProviderEditor.tsx',
     label: 'Claude editor cache lifetime',
-    before: '                />\n              )}\n          </div>\n        </details>}',
-    after: `                />
-              )}
-            {props.thinkingPresets === true
-              ? (
-                <ClaudeCacheMode
-                  value={schema.getPath(draft, ['cacheRetention']) as 'none' | 'short' | 'long' | undefined}
-                  disabled={disabled}
-                  t={t}
-                  onChange={(choice) => {
-                    // An absent field is the "provider default" choice: removing
-                    // it is what lets the adapter decide for this route.
-                    setDraft(current => choice === undefined
-                      ? schema.deletePath(current, ['cacheRetention'])
-                      : schema.setPath(current, ['cacheRetention'], choice))
-                  }}
-                />
-              )
-              : null}
-            {props.thinkingPresets === true
-              ? (
-                <ClaudeEmptySignature
-                  checked={schema.getPath(draft, ['compat', 'allowEmptySignature']) === true}
-                  disabled={disabled}
-                  t={t}
-                  onChange={(enabled) => {
-                    // The official API rejects an empty signature, so clearing
-                    // the switch removes the field rather than recording false:
-                    // an absent key inherits the adapter's own decision.
-                    setDraft(current => enabled
-                      ? schema.setPath(current, ['compat', 'allowEmptySignature'], true)
-                      : schema.deletePath(current, ['compat', 'allowEmptySignature']))
-                  }}
-                />
-              )
-              : null}
-          </div>
-        </details>}`,
+    before: `                      onChange={changeRetry}
+                    />
+                  )}
+              </FoldSection>`,
+    after: `                      onChange={changeRetry}
+                    />
+                  )}
+                {props.thinkingPresets === true
+                  ? (
+                    <ClaudeCacheMode
+                      value={schema.getPath(draft, ['cacheRetention']) as 'none' | 'short' | 'long' | undefined}
+                      disabled={disabled}
+                      t={t}
+                      onChange={(choice) => {
+                        // An absent field is the "provider default" choice: removing
+                        // it is what lets the adapter decide for this route.
+                        setDraft(current => choice === undefined
+                          ? schema.deletePath(current, ['cacheRetention'])
+                          : schema.setPath(current, ['cacheRetention'], choice))
+                      }}
+                    />
+                  )
+                  : null}
+                {props.thinkingPresets === true
+                  ? (
+                    <ClaudeEmptySignature
+                      checked={schema.getPath(draft, ['compat', 'allowEmptySignature']) === true}
+                      disabled={disabled}
+                      t={t}
+                      onChange={(enabled) => {
+                        // The official API rejects an empty signature, so clearing
+                        // the switch removes the field rather than recording false:
+                        // an absent key inherits the adapter's own decision.
+                        setDraft(current => enabled
+                          ? schema.setPath(current, ['compat', 'allowEmptySignature'], true)
+                          : schema.deletePath(current, ['compat', 'allowEmptySignature']))
+                      }}
+                    />
+                  )
+                  : null}
+              </FoldSection>`,
   },
 
   // ---- ModelListEditor: Claude defaults for adopted and edited rows ----
@@ -658,9 +661,35 @@ import { ClaudeCacheMode } from './claude-cache-mode.tsx'`,
   {
     file: 'client/ModelListEditor.tsx',
     label: 'Claude list imports',
-    before: "import { formatCapacity, parseCapacity } from './DeepSeekModelsEditor.tsx'",
-    after: `import { formatCapacity, parseCapacity } from './DeepSeekModelsEditor.tsx'
+    before: "import { formatCapacity, modelRowFailures, parseCapacity } from './DeepSeekModelsEditor.tsx'",
+    after: `import { formatCapacity, modelRowFailures, parseCapacity } from './DeepSeekModelsEditor.tsx'
 import { carryClaudeDraft, finishClaudeDraft, newClaudeModel, withFetchedClaudeMetadata } from './claude-models.ts'`,
+  },
+  {
+    file: 'client/ModelListEditor.tsx',
+    label: 'Claude row item props',
+    before: `  reasoningLevels, reasoningLevelsOnly, disabled, t, models, onChange, patch, rowState,
+}: {`,
+    after: `  reasoningLevels, reasoningLevelsOnly, thinkingPresets, adaptiveFallback, disabled, t, models, onChange, patch, rowState,
+}: {`,
+  },
+  {
+    file: 'client/ModelListEditor.tsx',
+    label: 'Claude row item prop types',
+    before: '  readonly reasoningLevelsOnly: boolean | undefined',
+    after: `  readonly reasoningLevelsOnly: boolean | undefined
+  readonly thinkingPresets?: boolean | undefined
+  readonly adaptiveFallback?: unknown`,
+  },
+  {
+    file: 'client/ModelListEditor.tsx',
+    label: 'Claude row item forwarding',
+    before: `      reasoningLevels={reasoningLevels}
+      reasoningLevelsOnly={reasoningLevelsOnly}`,
+    after: `      reasoningLevels={reasoningLevels}
+      reasoningLevelsOnly={reasoningLevelsOnly}
+      thinkingPresets={thinkingPresets === true}
+      adaptiveFallback={adaptiveFallback}`,
   },
   {
     file: 'client/ModelListEditor.tsx',
@@ -692,16 +721,16 @@ import { carryClaudeDraft, finishClaudeDraft, newClaudeModel, withFetchedClaudeM
   {
     file: 'client/ModelListEditor.tsx',
     label: 'Claude row identity commit',
-    before: '            onFieldChange={(field, value) => { patch(index, { [field]: value }) }}',
-    after: `            onFieldChange={(field, value) => { patch(index, { [field]: value }) }}
-            onIdBlur={props.thinkingPresets === true
-              ? (value) => {
-                // A pending row's defaults are filled on the commit that names
-                // it, so the whole row is replaced instead of one field.
-                const next = finishClaudeDraft(carryClaudeDraft(model, { ...model, id: value }))
-                onChange(models.map((row, at) => at === index ? next : row))
-              }
-              : undefined}`,
+    before: '      onFieldChange={changeField}',
+    after: `      onFieldChange={changeField}
+      onIdBlur={thinkingPresets === true
+        ? (value) => {
+          // A pending row's defaults are filled on the commit that names
+          // it, so the whole row is replaced instead of one field.
+          const next = finishClaudeDraft(carryClaudeDraft(model, { ...model, id: value }))
+          onChange(models.map((row, at) => at === index ? next : row))
+        }
+        : undefined}`,
   },
   {
     file: 'client/ModelListEditor.tsx',
@@ -717,11 +746,13 @@ import { carryClaudeDraft, finishClaudeDraft, newClaudeModel, withFetchedClaudeM
   {
     file: 'client/ModelListEditor.tsx',
     label: 'Claude pending row edits',
-    before: '            onChange={(next) => { onChange(models.map((row, at) => at === index ? next : row)) }}',
-    after: `            onChange={(next) => {
-              const updated = props.thinkingPresets === true ? carryClaudeDraft(model, next) : next
-              onChange(models.map((row, at) => at === index ? updated : row))
-            }}`,
+    before: `  const changeModel = useCallback((next: ModelDraft): void => {
+    onChange(models.map((row, at) => at === index ? next : row))
+  }, [index, models, onChange])`,
+    after: `  const changeModel = useCallback((next: ModelDraft): void => {
+    const updated = thinkingPresets === true ? carryClaudeDraft(model, next) : next
+    onChange(models.map((row, at) => at === index ? updated : row))
+  }, [index, model, models, onChange, thinkingPresets])`,
   },
   {
     file: 'client/ModelListEditor.tsx',

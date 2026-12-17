@@ -355,13 +355,6 @@ function installClaudeModelDiscovery(ctx: PluginContext): void {
   })
 }
 
-/** 分段缓存使用的 dsh-loader 补丁接口。 */
-interface CacheLoaderFace {
-  patch: {
-    global<T>(key: PropertyKey, wrap: (original: T) => T, options?: { id?: string, owner?: unknown }): { dispose(): void }
-  }
-}
-
 function settingsValue(ctx: PluginContext, ns: string): Record<string, unknown> | undefined {
   const entry = ctx.get('settings')?.describe().find(candidate => candidate.ns === ns)?.value
   return typeof entry === 'object' && entry !== null ? entry as Record<string, unknown> : undefined
@@ -407,13 +400,13 @@ function headersOf(input: RequestInfo | URL, init: RequestInit | undefined): Hea
 }
 
 function installCacheControl(ctx: PluginContext, currentConfig: () => PluginConfig | undefined): void {
-  ctx.inject(['dshLoader'], (sub: PluginContext & { dshLoader: CacheLoaderFace }) => {
-    const loader = sub.dshLoader
-    if (typeof globalThis.fetch !== 'function') {
-      sub.logger?.warn('[claude-provider] 全局 fetch 不可用；混合缓存失效')
-      return
+  ctx.effect(() => {
+    const upstream = globalThis.fetch
+    if (typeof upstream !== 'function') {
+      ctx.logger?.warn('[claude-provider] 全局 fetch 不可用；混合缓存失效')
+      return () => {}
     }
-    loader.patch.global<typeof fetch>('fetch', upstream => async function (this: unknown, input, init) {
+    const wrapped: typeof fetch = async function (this: unknown, input, init) {
       // The cheapest test first: this wrapper sits on every fetch call in the
       // process, so a method and URL check must not build Headers or read
       // settings for requests that cannot be Anthropic Messages calls.
@@ -432,7 +425,7 @@ function installCacheControl(ctx: PluginContext, currentConfig: () => PluginConf
       if (mixedPlanFailure(plan) !== undefined) {
         return upstream.call(this, input, init)
       }
-      const provider = providerForUrl(url, cacheTargets(sub, config.providerTypes))
+      const provider = providerForUrl(url, cacheTargets(ctx, config.providerTypes))
       if (provider === undefined) return upstream.call(this, input, init)
       const text = typeof init?.body === 'string' ? init.body : undefined
       if (text === undefined) return upstream.call(this, input, init)
@@ -440,13 +433,19 @@ function installCacheControl(ctx: PluginContext, currentConfig: () => PluginConf
       try {
         parsed = JSON.parse(text)
       } catch (error) {
-        sub.logger?.warn(`[claude-provider] ${provider} 的请求体不是 JSON，跳过缓存改写`, error)
+        ctx.logger?.warn(`[claude-provider] ${provider} 的请求体不是 JSON，跳过缓存改写`, error)
         return upstream.call(this, input, init)
       }
       const { body, changed } = retimeCacheTtl(parsed, plan)
       if (!changed) return upstream.call(this, input, init)
       return upstream.call(this, input, { ...init, body: JSON.stringify(body) })
-    }, { id: 'claude-provider:cache-ttl', owner: sub })
+    }
+    globalThis.fetch = wrapped
+    return () => {
+      if (globalThis.fetch === wrapped) {
+        globalThis.fetch = upstream
+      }
+    }
   })
 }
 
