@@ -822,9 +822,9 @@ import { reasoningEffortsForModel } from './claude-models.ts'`,
   {
     file: 'client/ModelReasoningEfforts.tsx',
     label: 'Claude adaptive switch',
-    before: '          </>\n        )}\n    </div>\n  )\n}\n',
-    after: `          </>
-        )}
+    before: '      </div>\n      {levelRows}\n    </div>\n  )\n}\n',
+    after: `      </div>
+      {levelRows}
       {/* The adaptive switch is a separate axis from the reasoning levels, so
           it renders below them rather than inside their toggle. */}
       {props.claude === true

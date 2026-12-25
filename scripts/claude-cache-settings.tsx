@@ -5,11 +5,7 @@ import type { ConfigForm } from '@deepseek-ai/dsh-client-ui-settings/client'
 import { CLAUDE_PROVIDER_SETTINGS_NS } from './claude-types.ts'
 import styles from './ModelsSection.module.css'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
-  interface SlotMap {
-    'plugins.bundle.config': { kind: 'keyed', scope: 'root' }
-  }
-}
+import type {} from '@deepseek-ai/dsh-client-ui-plugin-manager/client'
 
 type CacheTtl = 'short' | 'long'
 
